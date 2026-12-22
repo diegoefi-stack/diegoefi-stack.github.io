@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Diego Fernandez</title>
+<meta name="description" content="Diego Fernandez, a Penn student from Paraguay and founder of Mbaretics. Explore his work on water in an interactive 3D map.">
+<meta property="og:type" content="website"><meta property="og:title" content="Diego Fernandez"><meta property="og:description" content="Founder of Mbaretics and a Penn student from Paraguay. Explore his work on water in an interactive 3D map."><meta property="og:image" content="preview.jpg"><meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<style>@font-face{font-family:"Dela Gothic One";src:url(fonts/dela.woff2) format("woff2");font-display:swap}@font-face{font-family:"Instrument Sans";font-weight:400;src:url(fonts/instrument-400.woff2) format("woff2");font-display:swap}@font-face{font-family:"Instrument Sans";font-weight:500;src:url(fonts/instrument-500.woff2) format("woff2");font-display:swap}@font-face{font-family:"Instrument Sans";font-weight:600;src:url(fonts/instrument-600.woff2) format("woff2");font-display:swap}</style>
+<style>
+:root{color-scheme:light dark;--ink:#2c0b16;--paper:#fffaf3;--soft:#f3e4d6;--line:#e3cdbd;--pink:#ff5fa2;--sky1:light-dark(#54b4c2,#1a1448);--sky2:light-dark(#ffd9a6,#93405f);--on:light-dark(#2c0b16,#fff0e4)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root.ready{--on:#2c0b16}:root.night{--ink:#fff0e4;--paper:#2a1636;--soft:#3b2149;--line:#583566;--on:#fff0e4}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;color:var(--ink);background:linear-gradient(var(--sky1),var(--sky2) 60%) fixed var(--sky2);font:17px/1.55 "Instrument Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Dela Gothic One","Arial Black",sans-serif;font-weight:400;line-height:1.08;margin:0;text-wrap:balance}h2{font-size:clamp(28px,3vw,38px)}h3{font-size:19px;line-height:1.2}
+p{margin:0;text-wrap:pretty}a{color:inherit;text-underline-offset:4px}:focus-visible{outline:3px solid var(--pink);outline-offset:3px;border-radius:4px}h2:focus-visible,h2:focus,#panel:focus{outline:0}
+button,.btn{font:600 16px/1.2 "Instrument Sans",system-ui,sans-serif;min-height:46px;padding:0 20px;border:0;border-radius:8px;background:var(--pink);color:#2c0b16;cursor:pointer}button:hover{background:#ff86b8}
+.map,.map body{height:100%;overflow:hidden;overscroll-behavior:none}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+
+<style>
+#map{position:fixed;inset:0;width:100%;height:100%;display:none;opacity:0;transition:opacity .9s;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}.map #map{display:block}.ready #map{opacity:1}#map.held{cursor:grabbing}
+header{position:relative;z-index:4;pointer-events:none;color:var(--on)}nav{position:relative;display:flex;flex-wrap:wrap;gap:0 4px;padding:12px clamp(10px,2.6vw,36px);font-weight:600;font-size:16px}nav a{pointer-events:auto;text-decoration:none;min-height:44px;display:flex;align-items:center;padding:0 13px;border-radius:22px}nav a:hover{background:rgba(255,255,255,.28)}.map[data-at]:not([data-at=home]) nav{width:max-content;max-width:calc(100% - 24px);margin:clamp(12px,1.8vw,26px) 0 0 clamp(12px,2.6vw,36px);padding:4px;border-radius:28px;background:var(--paper);color:var(--ink);box-shadow:0 5px 20px rgba(44,11,22,.24);pointer-events:auto}.map[data-at]:not([data-at=home]) nav a:hover{background:var(--soft)}.map:not([data-at=home]) nav a[aria-current]{background:var(--pink);color:#2c0b16}nav a[aria-current]{background:var(--paper);color:var(--ink)}
+.intro{padding:clamp(4px,1.6vh,22px) clamp(23px,3.6vw,49px) 0;transition:opacity .5s,transform .6s}
+h1{font-size:clamp(38px,6.1vw,88px);letter-spacing:-.02em}.intro p{font-size:clamp(17px,1.55vw,22px);line-height:1.4;font-weight:500;margin-top:12px;max-width:41ch}
+@media(max-height:720px) and (min-width:760px){h1{font-size:clamp(38px,5vw,56px)}.intro{padding-top:0}.intro p{font-size:17px;margin-top:8px;max-width:52ch}}
+.map[data-at]:not([data-at=home]) .intro{opacity:0;transform:translateY(-14px);visibility:hidden;transition:opacity .4s,transform .5s,visibility 0s .5s}
+#bar{display:none;margin-top:22px;width:min(300px,70vw);font-size:15px;font-weight:500}.map:not(.ready) #bar{display:block}#bar i{display:block;height:6px;border-radius:3px;margin-top:8px;background:linear-gradient(var(--on),var(--on)) 0/calc(var(--p,.02)*100%) 100% no-repeat color-mix(in srgb,var(--on) 22%,transparent);transition:background-size .5s}
+#ui{position:fixed;inset:0;pointer-events:none;overflow:hidden;opacity:0;transition:opacity 1s .4s;z-index:2}.ready #ui{opacity:1}.plain #ui{display:none}
+.pin{position:absolute;left:0;top:0;text-decoration:none;pointer-events:auto;transition:opacity .3s}.pin span{position:absolute;bottom:calc(13px + var(--u,0px));left:0;translate:-50% 0;white-space:nowrap;background:#fffaf3;color:#2c0b16;font-weight:600;font-size:15px;line-height:1;padding:10px 14px;border-radius:20px;box-shadow:0 5px 18px rgba(44,11,22,.28);transition:scale .2s,background .2s;transform-origin:50% 130%}.pin span::after{content:"";position:absolute;left:50%;top:100%;translate:-50% -1px;border:7px solid transparent;border-top-color:#fffaf3;border-bottom:0}.pin::before{content:"";position:absolute;left:-1px;bottom:8px;width:2px;height:var(--u,0px);background:#fffaf3}.pin::after{content:"";position:absolute;left:-5px;top:-5px;width:10px;height:10px;border-radius:50%;background:var(--pink);box-shadow:0 0 0 3px #fffaf3}.pin:hover span{scale:1.07;background:var(--pink)}.pin:hover span::after{border-top-color:var(--pink)}.pin.off{opacity:0;pointer-events:none}
+.tools{position:absolute;left:clamp(12px,2.6vw,36px);bottom:clamp(12px,2.6vw,28px);display:flex;gap:8px;align-items:center;pointer-events:auto}.tools button{width:46px;padding:0;display:grid;place-items:center;background:var(--paper);color:var(--ink);box-shadow:0 4px 14px rgba(44,11,22,.22);border-radius:23px}.tools button:hover{background:var(--pink);color:#2c0b16}.tools svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}#sky .moon,.night #sky .sun{display:block}.night #sky .moon,#sky .sun{display:none}
+#hint{margin:0 0 0 8px;font-size:15px;font-weight:600;color:#fff;text-shadow:0 1px 5px rgba(20,5,20,.85),0 0 16px rgba(20,5,20,.5);pointer-events:none}
+@media(max-width:759px){nav{gap:0;padding:8px 8px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;pointer-events:auto}nav a{padding:0 11px;font-size:15px;flex:none}.map[data-at]:not([data-at=home]) nav{margin:8px 8px 0;max-width:calc(100% - 16px)}.pin span{font-size:13px;padding:8px 11px}.tools #left,.tools #right,.tools #in,.tools #out{display:none}.map[data-at]:not([data-at=home]):not([data-at=free]) .tools{display:none}}
+</style>
+<canvas id="map" aria-hidden="true"></canvas>
+<header>
+<nav aria-label="Main"><a href="#mbaretics">Mbaretics</a><a href="#projects">Projects</a><a href="#experience">Experience</a><a href="#studies">Studies</a><a href="#next">Next</a><a href="#contact">Contact</a></nav>
+<div class="intro"><h1>Diego Fernandez</h1>
+<p>I'm a Penn student from Paraguay and the founder of Mbaretics. I work on water: who gets it, who decides, and what lies underneath.</p>
+<div id="bar" role="status">Building the map<i></i></div></div>
+</header>
+<div id="ui"><div class="tools"><button id="sky" type="button" aria-label="Switch to night"><svg viewBox="0 0 24 24" class="moon"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5Z"/></svg><svg viewBox="0 0 24 24" class="sun"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M18.7 5.3l-1.4 1.4M6.7 17.3l-1.4 1.4"/></svg></button><button id="out" type="button" aria-label="Zoom out"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button><button id="in" type="button" aria-label="Zoom in"><svg viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></svg></button><button id="left" type="button" aria-label="Turn left"><svg viewBox="0 0 24 24"><path d="M4 9h10a5.5 5.5 0 0 1 0 11h-3M8 4.5 3.5 9 8 13.5"/></svg></button><button id="right" type="button" aria-label="Turn right"><svg viewBox="0 0 24 24"><path d="M20 9H10a5.5 5.5 0 0 0 0 11h3M16 4.5 20.5 9 16 13.5"/></svg></button><p id="hint"></p></div></div>
+
+<style>
+#panel section{display:grid;gap:16px;align-content:start}
+.map #panel{position:fixed;z-index:5;right:clamp(12px,1.8vw,26px);top:clamp(12px,1.8vw,26px);bottom:clamp(12px,1.8vw,26px);width:404px;overflow-y:auto;overscroll-behavior:contain;background:var(--paper);border-radius:14px;box-shadow:0 18px 60px rgba(30,6,24,.35);transition:transform .55s cubic-bezier(.2,.8,.2,1),visibility 0s,background .4s;scrollbar-width:thin}
+.map[data-at=home] #panel,.map[data-at=free] #panel,.map:not([data-at]) #panel{transform:translateX(112%);visibility:hidden;transition:transform .45s,visibility 0s .45s}
+.map #panel section{padding:26px 26px 24px}.back{display:none}.map .back{display:flex;position:sticky;top:0;z-index:2;justify-content:space-between;align-items:center;background:var(--paper);padding:10px 14px 6px 26px;font-size:15px;font-weight:600;transition:background .4s}.back a{min-height:44px;display:flex;align-items:center;text-decoration:none}.back a:last-child{width:44px;justify-content:center;border-radius:22px;background:var(--soft)}.back svg{width:18px;height:18px;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;fill:none}.map #panel section{padding-top:8px}
+.lead{font-size:19px;line-height:1.42}.where{font-weight:600;color:color-mix(in srgb,var(--ink) 72%,transparent);font-size:15px}.small{font-size:15px;color:color-mix(in srgb,var(--ink) 80%,transparent)}
+.wins{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--line);border-radius:10px;overflow:hidden}.wins div{background:var(--soft);padding:14px 14px 16px;display:grid;gap:5px;align-content:start}.wins b{font:400 25px/1 "Dela Gothic One","Arial Black",sans-serif}.wins span{font-size:15px;line-height:1.35}
+.how,.jobs,.steps{list-style:none;margin:0;padding:0;display:grid;gap:12px}.how b{display:block;line-height:1.3}
+.jobs{gap:0}.jobs li{padding:15px 0;border-top:1px solid var(--line);display:grid;gap:3px}.jobs li:last-child{padding-bottom:0}.jobs span{font-size:15px;font-weight:600;color:color-mix(in srgb,var(--ink) 74%,transparent)}.jobs p{font-size:16px;line-height:1.45;margin-top:3px}
+.links{display:flex;flex-wrap:wrap;gap:0 18px;font-size:16px}.links a{padding:9px 0}.go{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:54px;padding:8px 16px;border-radius:10px;background:var(--soft);text-decoration:none;font-weight:600;line-height:1.3}.go:hover{background:var(--pink);color:#2c0b16}.go svg{width:20px;height:20px;flex:none;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}.plain .go,.plain #openit{display:none}
+figure{margin:0}figure img{display:block;width:100%;height:auto;border-radius:10px}figcaption{font-size:15px;margin-top:8px;color:color-mix(in srgb,var(--ink) 78%,transparent)}
+.pair{display:grid;gap:14px}.pair h3{margin-bottom:3px}
+.steps{gap:0}.steps li{position:relative;padding:0 0 18px 32px;display:grid;gap:2px}.steps li::before{content:"";position:absolute;left:0;top:4px;width:16px;height:16px;border-radius:50%;background:var(--ink);z-index:1}.steps li:not(:last-child)::after{content:"";position:absolute;left:7px;top:14px;bottom:-6px;width:2px;background:var(--line)}.steps b{font:400 19px/1.25 "Dela Gothic One","Arial Black",sans-serif}.steps .on{background:var(--pink);color:#2c0b16;border-radius:10px;padding:14px 16px 16px 46px;margin:0 0 18px -14px}.steps .on::before{left:14px;top:19px;background:#2c0b16}.steps .on::after{display:none!important}
+.card{display:grid;gap:2px;padding:13px 0;border-top:1px solid var(--line)}.card a{font-size:18px;font-weight:600;overflow-wrap:anywhere;padding:3px 0}
+@media(max-width:759px){.map #panel{left:0;right:0;bottom:0;top:auto;width:auto;height:52%;border-radius:18px 18px 0 0;padding-bottom:env(safe-area-inset-bottom)}.map[data-at=home] #panel,.map[data-at=free] #panel,.map:not([data-at]) #panel{transform:translateY(108%)}.map .back{padding-left:20px}.map #panel section{padding:4px 20px 22px}}
+.plain #panel{max-width:760px;margin:36px auto;padding:0 16px;display:grid;gap:18px}.plain #panel section{display:grid!important;background:var(--paper);padding:26px;border-radius:14px}
+</style>
+<main id="panel" tabindex="-1">
+<div class="back"><a href="#">Back to the map</a><a href="#" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></svg></a></div>
+
+<section id="p-mbaretics"><p class="where">Founder, 2020 to today</p><h2 tabindex="-1">Mbaretics</h2>
+<p class="lead">A solar-powered water purifier the size of a suitcase, built for places where the groundwater is too salty to drink.</p>
+<button id="openit" type="button" style="justify-self:start">Close the case</button>
+<p>I started it in 2020 with a classmate, when we were students at the Colegio Técnico Nacional in Asunción. In the Paraguayan Chaco, families can have water under their feet and still have none to drink. We wanted something they could wheel to where the water is.</p>
+<div class="wins"><div><b>100+</b><span>rural households in the Chaco reached with clean water</span></div><div><b>1st place</b><span>Samsung Solve for Tomorrow 2020 for Argentina, Paraguay and Uruguay, the first Paraguayan team to win it</span></div><div><b>600+</b><span>projects from the three countries in that competition</span></div><div><b>2024</b><span>AFS Award for Young Global Citizens, with a $10,000 prize</span></div></div>
+<ul class="how"><li><b>The sun runs the pump</b>Folding panels power it, so it works far from the grid.</li><li><b>Filters catch the dirt</b>They clear the water before it reaches the finest stage.</li><li><b>Pressure leaves the salt behind</b>Reverse osmosis forces the water through a membrane that salt can't cross.</li></ul>
+<p>The name joins <i lang="gn">mbarete</i>, Guarani for strong, with <i lang="es">tics</i>, for technology.</p>
+<div class="links"><a href="https://advertisementfeature.cnn.com/2022/samsung/solve-for-tomorrow">Samsung feature on CNN</a><a href="https://www.youthassembly.org/2024/09/25/afs-award-winner-diego-fernandez/">AFS Youth Assembly</a><a href="https://www.lanacion.com.py/pais/2020/12/04/proyecto-paraguayo-gano-el-concurso-regional-soluciones-para-el-futuro/" hreflang="es">La Nación (Spanish)</a></div>
+<p class="small">The 3D unit is a simplified illustration, shown larger than life.</p>
+<a class="go" href="#projects">Next stop: La Chacarita<svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></section>
+
+<section id="p-projects"><p class="where">Metropolitan Nature, Penn, fall 2026</p><h2 tabindex="-1">La Chacarita</h2>
+<p class="lead">The neighbourhood between the centre of Asunción and the Paraguay River, and what a just future for it could look like.</p>
+<p>People here have built homes, stairs, football pitches and a whole community on land the city left over. They also live with a river that rises.</p>
+<p>I spent a semester on one question: how could La Chacarita become safer and greener without pushing out the people who made it? The work became a research brief and a data-driven story.</p>
+<a class="go" href="#aquifer">Next stop: the Guarani Aquifer<svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></section>
+
+<section id="p-aquifer"><p class="where">Hydrology, Penn, fall 2026</p><h2 tabindex="-1">The Guarani Aquifer</h2>
+<p class="lead">One of the largest groundwater systems in the world, shared by Paraguay, Brazil, Argentina and Uruguay.</p>
+<p>It spreads through sandstone across more than a million square kilometres. My group spent the semester studying it, ending in a journal-style research paper.</p>
+<ul class="how"><li><b>Rain soaks in</b>where the sandstone reaches the surface.</li><li><b>Basalt seals it</b>across much of the region, a dark cap of old lava.</li><li><b>Wells bring it back up</b>through the rock, for towns and farms above.</li></ul>
+<p class="small">The block is simplified and not to scale.</p>
+<a class="go" href="#experience">Next stop: downtown Asunción<svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></section>
+
+<section id="p-experience"><p class="where">Asunción, New York, Riyadh, Philadelphia</p><h2 tabindex="-1">Experience</h2>
+<ul class="jobs"><li><h3>MENTU</h3><span>Intern, June to July 2026</span><p>Researched economic and policy frameworks for a graduate course on the circular and green economy, and benchmarked the firm against the B Impact Assessment for its B Corp recertification.</p></li>
+<li><h3>ICON LAT</h3><span>Summer Analyst, May to August 2025</span><p>Helped run Samsung Solve for Tomorrow, the competition I once won. Wrote country reports for regional directors and worked on funding for early-stage entrepreneurs.</p></li>
+<li><h3>Consulate of Paraguay in New York</h3><span>Ambassador, since November 2025</span><p>Creates guidance and workshops for Paraguayans in the US who want to study here.</p></li>
+<li><h3>Misk Global Forum</h3><span>Global Advisory Committee, October 2024 to November 2025</span><p>Worked with 16 youth delegates on panels about sustainability, water access and social entrepreneurship.</p></li>
+<li><h3>Penn language departments</h3><span>Administrative intern, since September 2024</span><p>Coordinates events, newsletters and scheduling for French, Italian and German studies.</p></li>
+<li><h3>COPACO</h3><span>Electronics intern, September to November 2022</span><p>Refurbished more than 500 Wi-Fi routers for rural Indigenous communities.</p></li></ul>
+<a class="go" href="#studies">Next stop: Penn<svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></section>
+
+<section id="p-studies"><figure><img src="diego.jpg" width="1190" height="892" alt="Diego Fernandez smiling behind the podium at the New York Stock Exchange"><figcaption>At the New York Stock Exchange</figcaption></figure><h2 tabindex="-1">University of Pennsylvania</h2>
+<p class="lead">Getting clean water to people is rarely just an engineering problem. It's rules, money and politics too, and that's what I study.</p>
+<div class="pair"><div><h3>Philosophy, Politics and Economics</h3><p>How institutions make decisions, and how to judge whether they're good ones.</p></div><div><h3>Environmental Studies</h3><p>The land and water those decisions act on, from hydrology to cities.</p></div><div><h3>Law coursework</h3><p>Environmental law and employment law.</p></div><div><h3>On campus</h3><p>President of Paraguayans at Penn. Member of Wharton Latino and Onda Latina.</p></div><div><h3>Languages</h3><p>Spanish, Guarani and English, with conversational Portuguese.</p></div></div>
+<a class="go" href="#next">Next stop: Lisbon<svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></section>
+
+<section id="p-next"><h2 tabindex="-1">What's next</h2>
+<ol class="steps"><li><b>Fall 2026</b><span>Junior year at Penn, Philadelphia</span></li><li><b>Spring 2027</b><span>Studying abroad in Lisbon, Portugal</span></li><li class="on"><b>Summer 2027</b><span>Open for an internship in energy, water or environment, especially policy, investing or an early-stage startup</span></li><li><b>May 2028</b><span>Graduating, and ready to start full time</span></li></ol>
+<a class="go" href="#contact">Last stop: say hello<svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></section>
+
+<section id="p-contact"><h2 tabindex="-1">Say hello under the lapachos</h2>
+<p class="lead">Working on water, energy or climate? I'd like to hear about it. A short call is plenty.</p>
+<div><div class="card"><span class="where">Email</span><a href="mailto:diegoefi@sas.upenn.edu">diegoefi@sas.upenn.edu</a></div><div class="card"><span class="where">LinkedIn</span><a href="https://www.linkedin.com/in/diegoefernandezi/">linkedin.com/in/diegoefernandezi</a></div></div>
+<button id="copy" type="button" style="justify-self:start">Copy email</button>
+<p class="small">Tap a tree to shake the flowers loose.</p>
+<a class="go" href="#">See the whole map<svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></section>
+</main>
+<script src="three.min.js"></script>
+<script src="kit.js"></script><script src="flora.js"></script><script src="ground.js"></script><script src="town.js"></script><script src="places.js"></script><script src="world.js"></script>
+</body></html>
